@@ -60,7 +60,8 @@ runs:
         NEURARCH_ARGS: ${{ inputs.args }}
         NEURARCH_VERSION: ${{ inputs.neurarch-version }}
       run: |
-        set -uo pipefail
+        # The runner starts this shell with -e; the gate exits 1 on refuse and the verdict must still be written.
+        set +e -uo pipefail
         if ! [[ "$NEURARCH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
           echo "::error::neurarch-version must be an exact release such as 0.5.5, got '$NEURARCH_VERSION'"
           exit 2
