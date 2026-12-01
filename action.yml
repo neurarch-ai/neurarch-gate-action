@@ -1,5 +1,5 @@
 name: 'neurarch gate'
-description: 'Release gate for open-weight models: refuses a pull request whose model is unpinned or changed upstream, whose vLLM or SGLang launch will not start, or whose prompt renders differently.'
+description: 'Release gate for open-weight models: unpinned models, vLLM or SGLang launches that will not start, prompts that changed.'
 author: 'neurarch-ai'
 branding:
   icon: 'shield'
