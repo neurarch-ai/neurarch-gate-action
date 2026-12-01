@@ -1,0 +1,101 @@
+name: 'neurarch gate'
+description: 'Release gate for open-weight models: refuses a pull request whose model is unpinned or changed upstream, whose vLLM or SGLang launch will not start, or whose prompt renders differently.'
+author: 'neurarch-ai'
+branding:
+  icon: 'shield'
+  color: 'purple'
+
+inputs:
+  paths:
+    description: 'Space-separated files or directories to check. Default: the whole repository.'
+    required: false
+    default: '.'
+  gpu:
+    description: 'The card a launch runs on (for example l4, a100_80, h100), for launches that do not name one. A SkyPilot task that asks for a card wins over this.'
+    required: false
+    default: ''
+  gpus:
+    description: 'How many of that card a launch gets.'
+    required: false
+    default: ''
+  strict:
+    description: 'Set to "true" to fail on review as well as on refuse. Review includes anything the gate could not read.'
+    required: false
+    default: 'false'
+  record:
+    description: 'Where to write the JSON record of what was checked (models and the commit each resolves to, launches, prompts, findings, what was not checked).'
+    required: false
+    default: 'neurarch-gate.json'
+  args:
+    description: 'Extra arguments passed to `neurarch gate` as written, for example --vllm-version 0.34.0 or --eval "pytest tests/model".'
+    required: false
+    default: ''
+  neurarch-version:
+    description: 'The neurarch CLI release to run. Pinned, so the gate does not change under you; raise it on purpose.'
+    required: false
+    default: '0.5.5'
+
+outputs:
+  verdict:
+    description: 'admit, review or refuse.'
+    value: ${{ steps.gate.outputs.verdict }}
+  record:
+    description: 'Path of the JSON record.'
+    value: ${{ steps.gate.outputs.record }}
+
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 22
+    - id: gate
+      shell: bash
+      env:
+        NEURARCH_PATHS: ${{ inputs.paths }}
+        NEURARCH_GPU: ${{ inputs.gpu }}
+        NEURARCH_GPUS: ${{ inputs.gpus }}
+        NEURARCH_STRICT: ${{ inputs.strict }}
+        NEURARCH_RECORD: ${{ inputs.record }}
+        NEURARCH_ARGS: ${{ inputs.args }}
+        NEURARCH_VERSION: ${{ inputs.neurarch-version }}
+      run: |
+        set -uo pipefail
+        if ! [[ "$NEURARCH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::neurarch-version must be an exact release such as 0.5.5, got '$NEURARCH_VERSION'"
+          exit 2
+        fi
+        read -ra paths <<< "$NEURARCH_PATHS"
+        cmd=(npx --yes "neurarch@${NEURARCH_VERSION}" gate "${paths[@]}" --record "$NEURARCH_RECORD")
+        [ -n "$NEURARCH_GPU" ] && cmd+=(--gpu "$NEURARCH_GPU")
+        [ -n "$NEURARCH_GPUS" ] && cmd+=(--gpus "$NEURARCH_GPUS")
+        [ "$NEURARCH_STRICT" = "true" ] && cmd+=(--strict)
+        if [ -n "$NEURARCH_ARGS" ]; then
+          # Split like a shell would (quotes respected) without evaluating anything.
+          words="$(mktemp)"
+          node "$GITHUB_ACTION_PATH/scripts/split-args.cjs" "$NEURARCH_ARGS" > "$words" || { echo "::error::could not parse args: $NEURARCH_ARGS"; exit 2; }
+          while IFS= read -r -d '' word; do cmd+=("$word"); done < "$words"
+        fi
+        out="$(mktemp)"
+        NO_COLOR=1 "${cmd[@]}" 2>&1 | tee "$out"
+        code=${PIPESTATUS[0]}
+        verdict="unknown"
+        if [ -f "$NEURARCH_RECORD" ]; then
+          verdict="$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).verdict ?? "unknown"))' "$NEURARCH_RECORD")"
+        fi
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "record=$NEURARCH_RECORD" >> "$GITHUB_OUTPUT"
+        {
+          echo "### neurarch gate: $(printf %s "$verdict" | tr a-z A-Z)"
+          echo
+          echo '```text'
+          cat "$out"
+          echo '```'
+          echo
+          echo "neurarch ${NEURARCH_VERSION}. Record: \`$NEURARCH_RECORD\`."
+        } >> "$GITHUB_STEP_SUMMARY"
+        case "$verdict" in
+          refuse) echo "::error::neurarch gate refused this change. The job summary lists why." ;;
+          review) echo "::warning::neurarch gate: review. Nothing blocks, and there is something to read in the job summary." ;;
+        esac
+        exit "$code"

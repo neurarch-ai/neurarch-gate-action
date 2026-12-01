@@ -1,0 +1,49 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  split-args:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: node --test scripts/split-args.test.cjs
+
+  gate:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # A launch that cannot start: served length past the model's context.
+      - id: refuse
+        uses: ./
+        continue-on-error: true
+        with:
+          paths: test/refuse
+          gpu: l4
+          record: refuse.json
+          args: --vllm-version 0.32.0
+      - name: Refused, and the step failed
+        shell: bash
+        run: |
+          test "${{ steps.refuse.outputs.verdict }}" = refuse
+          test "${{ steps.refuse.outcome }}" = failure
+          node -e 'const r=require("./refuse.json"); if (r.verdict!=="refuse"||r.exit!==1) process.exit(1)'
+
+      # Nothing to check: admitted, and the step passed.
+      - id: clean
+        uses: ./
+        with:
+          paths: test/clean
+          record: clean.json
+      - name: Admitted
+        shell: bash
+        run: test "${{ steps.clean.outputs.verdict }}" = admit
