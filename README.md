@@ -34,6 +34,8 @@ jobs:
       - uses: neurarch-ai/neurarch-gate-action@v1
         with:
           gpu: l4          # the card your launches run on, if they do not name one
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}   # for gated models such as Llama and Gemma
 ```
 
 The verdict and the full report go to the job summary; the JSON record of what was checked is
@@ -54,8 +56,10 @@ written to `neurarch-gate.json` (upload it as an artifact to keep it).
 | `verdict` | `admit`, `review` or `refuse` |
 | `record` | path of the JSON record |
 
-Gated Hugging Face repositories need a token: add `env: HF_TOKEN: ${{ secrets.HF_TOKEN }}` to the
-step. It is sent to huggingface.co only.
+Gated Hugging Face repositories (Llama, Gemma and others) need the `HF_TOKEN` line above, from an
+account that has accepted each model's licence. Without it the gate cannot read those models' files:
+they are listed under "Not checked" and the verdict is review at best, never admit. The token is sent
+to huggingface.co only.
 
 ## What leaves the runner
 
