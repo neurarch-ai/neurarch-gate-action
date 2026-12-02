@@ -49,7 +49,7 @@ written to `neurarch-gate.json` (upload it as an artifact to keep it).
 | `strict` | `false` | `true` also fails on review, including anything the gate could not read. |
 | `record` | `neurarch-gate.json` | Where to write the JSON record. |
 | `args` | | Extra `neurarch gate` arguments, quoted as in a shell, for example `--vllm-version 0.34.0` or `--eval "pytest tests/model"`. Never evaluated by a shell. |
-| `neurarch-version` | `0.5.5` | The CLI release to run. Must be an exact version, so the gate does not change under you. |
+| `neurarch-version` | `0.5.7` | The CLI release to run. Must be an exact version, so the gate does not change under you. |
 
 | Output | |
 | --- | --- |
