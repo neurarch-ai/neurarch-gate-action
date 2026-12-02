@@ -33,7 +33,7 @@ inputs:
   neurarch-version:
     description: 'The neurarch CLI release to run. Pinned, so the gate does not change under you; raise it on purpose.'
     required: false
-    default: '0.5.5'
+    default: '0.5.7'
 
 outputs:
   verdict:
@@ -63,7 +63,7 @@ runs:
         # The runner starts this shell with -e; the gate exits 1 on refuse and the verdict must still be written.
         set +e -uo pipefail
         if ! [[ "$NEURARCH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          echo "::error::neurarch-version must be an exact release such as 0.5.5, got '$NEURARCH_VERSION'"
+          echo "::error::neurarch-version must be an exact release such as 0.5.7, got '$NEURARCH_VERSION'"
           exit 2
         fi
         read -ra paths <<< "$NEURARCH_PATHS"
