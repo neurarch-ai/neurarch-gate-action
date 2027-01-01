@@ -49,7 +49,7 @@ written to `neurarch-gate.json` (upload it as an artifact to keep it).
 | `strict` | `false` | `true` also fails on review, including anything the gate could not read. |
 | `record` | `neurarch-gate.json` | Where to write the JSON record. |
 | `args` | | Extra `neurarch gate` arguments, quoted as in a shell, for example `--vllm-version 0.34.0` or `--eval "pytest tests/model"`. Never evaluated by a shell. |
-| `neurarch-version` | `0.5.7` | The CLI release to run. Must be an exact version, so the gate does not change under you. |
+| `neurarch-version` | `0.5.9` | The CLI release to run. Must be an exact version, so the gate does not change under you. |
 
 | Output | |
 | --- | --- |
@@ -60,6 +60,24 @@ Gated Hugging Face repositories (Llama, Gemma and others) need the `HF_TOKEN` li
 account that has accepted each model's licence. Without it the gate cannot read those models' files:
 they are listed under "Not checked" and the verdict is review at best, never admit. The token is sent
 to huggingface.co only.
+
+## pre-commit
+
+The same repository is a [pre-commit](https://pre-commit.com) hook for the pin check alone. It fails a
+commit that adds a Hugging Face model or dataset download with no revision, or with a branch or tag as
+the revision. It reads the staged files and makes no network request.
+
+```yaml
+repos:
+  - repo: https://github.com/neurarch-ai/neurarch-gate-action
+    rev: v1.1.0
+    hooks:
+      - id: neurarch-pin-check
+```
+
+A repo id held in a variable is listed and does not fail the commit. `# nosec B615` on the line waives
+one download. The full gate (launches, prompts, what changed upstream) needs the network and belongs in
+CI, which is the Action above.
 
 ## What leaves the runner
 

@@ -1,0 +1,17 @@
+# pre-commit hooks (https://pre-commit.com). In your .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/neurarch-ai/neurarch-gate-action
+#       rev: v1.1.0
+#       hooks:
+#         - id: neurarch-pin-check
+#
+# Offline: it reads the staged files and asks nobody anything.
+- id: neurarch-pin-check
+  name: neurarch pin-check (Hugging Face downloads pinned to a commit)
+  description: Fails a commit that adds a Hugging Face model or dataset download with no revision, or with a branch or tag as the revision. Aligned with Bandit B615.
+  entry: neurarch pin-check --strict
+  language: node
+  additional_dependencies: ['neurarch@0.5.9']
+  files: '(\.py|\.ipynb|\.ya?ml|\.sh|Dockerfile[^/]*)$'
+  minimum_pre_commit_version: '3.0.0'

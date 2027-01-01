@@ -1,0 +1,7 @@
+{
+  "name": "neurarch-gate-action",
+  "version": "1.1.0",
+  "private": true,
+  "description": "GitHub Action and pre-commit hook for neurarch, the release gate for open-weight models. The CLI itself is the npm package `neurarch`.",
+  "license": "MIT"
+}
